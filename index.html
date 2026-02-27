@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Goal Tracker</title>
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --secondary: #4CAF50;
+            --bg: #f4f7f6;
+            --white: #ffffff;
+            --text: #333;
+            --gray: #888;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .app-container {
+            background: var(--white);
+            width: 100%;
+            max-width: 450px;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--text);
+            font-size: 1.8rem;
+        }
+
+        .date-display {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .progress-container {
+            background-color: #eee;
+            border-radius: 20px;
+            height: 20px;
+            width: 100%;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background-color: var(--secondary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: white;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button#addBtn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button#addBtn:hover {
+            background-color: #5753d9;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            background: #fff;
+            border-bottom: 1px solid #eee;
+            padding: 12px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+
+        li:last-child {
+            border-bottom: none;
+        }
+
+        .goal-content {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+        }
+
+        .goal-text {
+            flex-grow: 1;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        li.completed .goal-text {
+            text-decoration: line-through;
+            color: var(--gray);
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        li.completed .checkbox {
+            background-color: var(--primary);
+        }
+
+        li.completed .checkbox::after {
+            content: '✔';
+            color: white;
+            font-size: 12px;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin-left: 10px;
+            opacity: 0.6;
+            flex-shrink: 0;
+        }
+
+        .delete-btn:hover {
+            opacity: 1;
+        }
+
+        .reset-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: var(--gray);
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: var(--gray);
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>Daily Goals</h1>
+            <div class="date-display" id="dateDisplay"></div>
+        </header>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar">0%</div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="goalInput" placeholder="What is your main goal today?">
+            <button id="addBtn">Add</button>
+        </div>
+
+        <ul id="goalList">
+            <!-- Goals will appear here -->
+        </ul>
+
+        <div class="reset-link" id="clearAllBtn">Clear All Goals</div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const goalInput = document.getElementById('goalInput');
+        const addBtn = document.getElementById('addBtn');
+        const goalList = document.getElementById('goalList');
+        const progressBar = document.getElementById('progressBar');
+        const dateDisplay = document.getElementById('dateDisplay');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+
+        // Set Date
+        const options = { weekday: 'long', month: 'short', day: 'numeric' };
+        dateDisplay.innerText = new Date().toLocaleDateString('en-US', options);
+
+        // Load Goals from Local Storage
+        let goals = JSON.parse(localStorage.getItem('dailyGoals')) || [];
+        renderGoals();
+
+        // Add Goal Event
+        addBtn.addEventListener('click', addGoal);
+        goalInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addGoal();
+        });
+
+        // Clear All Event
+        clearAllBtn.addEventListener('click', clearAllGoals);
+
+        // Functions
+        function addGoal() {
+            const text = goalInput.value.trim();
+            if (text === '') {
+                alert('Please enter a goal!');
+                return;
+            }
+
+            const newGoal = {
+                id: Date.now(),
+                text: text,
+                completed: false
+            };
+
+            goals.push(newGoal);
+            saveAndRender();
+            goalInput.value = '';
+            goalInput.focus();
+        }
+
+        function toggleGoal(id) {
+            goals = goals.map(goal => {
+                if (goal.id === id) {
+                    return { ...goal, completed: !goal.completed };
+                }
+                return goal;
+            });
+            saveAndRender();
+        }
+
+        function deleteGoal(id) {
+            goals = goals.filter(goal => goal.id !== id);
+            saveAndRender();
+        }
+
+        function clearAllGoals() {
+            if (goals.length === 0) return;
+            if (confirm('Are you sure you want to clear all goals for today?')) {
+                goals = [];
+                saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('dailyGoals', JSON.stringify(goals));
+            renderGoals();
+        }
+
+        function renderGoals() {
+            goalList.innerHTML = '';
+
+            // Calculate Progress
+            const totalGoals = goals.length;
+            const completedGoals = goals.filter(g => g.completed).length;
+            const percentage = totalGoals === 0 ? 0 : Math.round((completedGoals / totalGoals) * 100);
+
+            // Update Progress Bar
+            progressBar.style.width = percentage + '%';
+            progressBar.innerText = percentage > 0 ? percentage + '%' : '';
+
+            // Show empty message if no goals
+            if (totalGoals === 0) {
+                goalList.innerHTML = '<li class="empty-message">No goals yet. Add your first goal above!</li>';
+                return;
+            }
+
+            // Render List Items
+            goals.forEach(goal => {
+                const li = document.createElement('li');
+                if (goal.completed) li.classList.add('completed');
+
+                li.innerHTML = `
+                    <div class="goal-content">
+                        <div class="checkbox" data-id="${goal.id}"></div>
+                        <span class="goal-text" data-id="${goal.id}">${escapeHtml(goal.text)}</span>
+                    </div>
+                    <button class="delete-btn" data-id="${goal.id}">&times;</button>
+                `;
+
+                goalList.appendChild(li);
+            });
+
+            // Add event listeners to dynamically created elements
+            addListEventListeners();
+        }
+
+        function addListEventListeners() {
+            // Checkbox clicks
+            document.querySelectorAll('.checkbox').forEach(checkbox => {
+                checkbox.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    toggleGoal(id);
+                });
+            });
+
+            // Goal text clicks
+            document.querySelectorAll('.goal-text').forEach(text => {
+                text.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    toggleGoal(id);
+                });
+            });
+
+            // Delete button clicks
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    deleteGoal(id);
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
